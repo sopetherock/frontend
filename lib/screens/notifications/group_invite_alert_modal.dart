@@ -2,11 +2,23 @@
 import 'package:flutter/material.dart';
 
 class GroupInviteAlertScreen extends StatelessWidget {
-  // 백엔드 연동 전이므로 임시 데이터를 사용합니다.
-  final String inviterNickname = "채채";
-  final String deadline = "00일 00시 00분";
+  final String inviterNickname;
+  final String todo;
+  final DateTime deadline;
 
-  const GroupInviteAlertScreen({Key? key}) : super(key: key);
+  const GroupInviteAlertScreen({
+    Key? key,
+    required this.inviterNickname,
+    required this.todo,
+    required this.deadline,
+  }) : super(key: key);
+
+  // 서버는 UTC로 내려주므로 기기 시간대로 바꿔서 표시
+  String get _deadlineText {
+    final d = deadline.toLocal();
+    final mm = d.minute.toString().padLeft(2, '0');
+    return '${d.month}월 ${d.day}일 ${d.hour}시 $mm분';
+  }
 
   // 버튼 스타일 정의
   ButtonStyle _buttonStyle({Color? backgroundColor, Color? borderColor}) {
@@ -44,7 +56,7 @@ class GroupInviteAlertScreen extends StatelessWidget {
       // 모달의 크기와 형태를 정의하는 Container (Rectangle 132)
       child: Container(
         width: 361, // width: 361px
-        height: 280, // height: 280px
+        constraints: const BoxConstraints(minHeight: 280), // 할 일 문구가 길면 늘어나도록
         decoration: BoxDecoration(
           color: const Color(0xFFFFFFFF), // background: #FFFFFF
           borderRadius: BorderRadius.circular(15), // border-radius: 15px
@@ -59,7 +71,7 @@ class GroupInviteAlertScreen extends StatelessWidget {
             // 1. 초대 메시지
             // CSS: left: 83px, top: 461px, font-size: 17px, font-weight: 500
             Text(
-              '$inviterNickname님이 $deadline 까지인 벼락치기에 초대했어요!',
+              "$inviterNickname님이 '$todo' ($_deadlineText까지) 벼락치기에 초대했어요!",
               textAlign: TextAlign.center,
               style: _textStyle(
                 fontSize: 17,
@@ -76,7 +88,7 @@ class GroupInviteAlertScreen extends StatelessWidget {
               height: 49,
               child: TextButton(
                 onPressed: () {
-                  // TODO: 수락 API 호출 및 그룹 타이머로 이동
+                  // 수락/거절 API 호출은 이 모달을 띄운 화면(PersonalTimerScreen)에서 처리
                   Navigator.of(context).pop(true); // 팝업 닫기 및 수락 결과 반환
                 },
                 style: _buttonStyle(
@@ -97,7 +109,6 @@ class GroupInviteAlertScreen extends StatelessWidget {
               height: 49,
               child: TextButton(
                 onPressed: () {
-                  // TODO: 거절 API 호출
                   Navigator.of(context).pop(false); // 팝업 닫기 및 거절 결과 반환
                 },
                 style: _buttonStyle(

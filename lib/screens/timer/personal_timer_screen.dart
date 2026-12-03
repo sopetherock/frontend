@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'todo_screen.dart';
 import '../../widgets/timer_display.dart';
 import '../../services/timer_service.dart';
+import '../../services/group_service.dart';
+import '../notifications/group_invite_alert_modal.dart';
 import '../../widgets/CustomBottomNavigationBar.dart'; 
 // [New] Route Observer를 쓰기 위해 필요
 import 'dart:async'; 
@@ -21,6 +23,7 @@ class _PersonalTimerScreenState extends State<PersonalTimerScreen>with RouteAwar
   bool isLoading = true;
   List<dynamic> personalTimers = [];
   List<dynamic> groupTimers = [];
+  bool _checkingInvites = false;
 
   final Color _primaryPink = const Color(0xFFFE4B80);
   final Color _buttonYellow = const Color(0xFFFFE65B);
@@ -60,7 +63,7 @@ class _PersonalTimerScreenState extends State<PersonalTimerScreen>with RouteAwar
     super.dispose();
   }
 
-  Future<void> _loadTimers() async {
+  Future<void> _loadTimers({bool checkInvites = true}) async {
     try {
       final timers = await _timerService.fetchRunningTimers();
       if (mounted) {
@@ -69,10 +72,51 @@ class _PersonalTimerScreenState extends State<PersonalTimerScreen>with RouteAwar
           groupTimers = timers['group']!;
           isLoading = false;
         });
+        if (checkInvites) _checkGroupInvites();
       }
     } catch (e) {
       if (mounted) setState(() => isLoading = false);
       print(e);
+    }
+  }
+
+  // 받은 그룹 초대를 확인해 하나씩 수락/거절 (웹은 푸시를 못 받으므로 진입 시 조회)
+  Future<void> _checkGroupInvites() async {
+    if (_checkingInvites) return;
+    _checkingInvites = true;
+    try {
+      final invites = await GroupService.getInvites();
+      var handled = false;
+      for (final inv in invites) {
+        if (!mounted) return;
+        final accepted = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => GroupInviteAlertScreen(
+            inviterNickname: '${inv['inviterNickname']}',
+            todo: '${inv['todo'] ?? '그룹 타이머'}',
+            deadline: DateTime.parse(inv['deadline']),
+          ),
+        );
+        if (accepted == null) continue; // 닫힘(뒤로가기) → 다음에 다시 물어봄
+        try {
+          if (accepted) {
+            await GroupService.acceptInvite(inv['groupId'] as int);
+          } else {
+            await GroupService.declineInvite(inv['groupId'] as int);
+          }
+          handled = true;
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('초대 처리에 실패했어요. 잠시 후 다시 시도해주세요.')),
+            );
+          }
+        }
+      }
+      if (handled && mounted) await _loadTimers(checkInvites: false);
+    } finally {
+      _checkingInvites = false;
     }
   }
 
@@ -224,7 +268,7 @@ class _PersonalTimerScreenState extends State<PersonalTimerScreen>with RouteAwar
 
         if (isGroup) {
            // 그룹 타이머는 마감일을 바로 표시하는 것이 더 명확합니다.
-           final deadline = DateTime.parse(item['group']['deadline']);
+           final deadline = DateTime.parse(item['group']['deadline']).toLocal();
            timeDisplay = '마감: ${deadline.month}월 ${deadline.day}일';
         }
 

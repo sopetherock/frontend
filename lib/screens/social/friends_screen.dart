@@ -8,6 +8,7 @@ import 'package:frontend/services/user_service.dart';
 import '../../widgets/CustomBottomNavigationBar.dart';
 import 'search_friend_screen.dart';
 import 'friend_request_screen.dart';
+import 'create_group_screen.dart';
 
 const _pink = Color(0xFFFE4B80);
 const _lightPink = Color(0xFFFFCCCC);
@@ -102,7 +103,30 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       ),
                     ),
                     
-                    const SizedBox(width: 48), // 타이틀 중앙 정렬용 더미
+                    // 그룹 벼락치기 만들기 (친구가 있어야 활성화)
+                    IconButton(
+                      icon: Icon(
+                        Icons.group_add,
+                        color: friends.isEmpty ? Colors.grey : Colors.black,
+                      ),
+                      onPressed: friends.isEmpty
+                          ? null
+                          : () async {
+                              final created = await Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => CreateGroupScreen(friends, myId: myId),
+                                ),
+                              );
+                              if (created == true && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('그룹을 만들고 초대를 보냈어요! 타이머 탭에서 확인하세요.'),
+                                  ),
+                                );
+                              }
+                            },
+                    ),
                   ],
                 ),
               ),

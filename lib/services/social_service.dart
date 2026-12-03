@@ -50,24 +50,6 @@ class SocialService {
   /// 요청 수락
   static Future<void> acceptRequest(int friendRelationId) async {
     // [수정] ApiService.post 사용
-    await ApiService.post("/social/approve/$friendRelationId");
-  }
-
-  /// 그룹 생성
-  static Future<Map<String, dynamic>?> createGroup(
-      DateTime deadline, List<int> invitedIds) async {
-    try {
-      // [수정] ApiService.post 사용
-      final res = await ApiService.post(
-        "/social/groups",
-        data: {
-          "deadline": deadline.toIso8601String(),
-          "invitedFriendIds": invitedIds,
-        },
-      );
-      return res.data;
-    } catch (_) {
-      return null;
-    }
+    await ApiService.post("/social/accept/$friendRelationId");
   }
 }
