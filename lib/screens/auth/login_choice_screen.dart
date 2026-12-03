@@ -1,11 +1,34 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../config.dart';
 import '../auth/terms_aggreement_screens.dart';
+import '../timer/personal_timer_screen.dart';
 import 'email_login_screen.dart';
 
 const pink = Color(0xFFFE4B80);
 
 class LoginChoiceScreen extends StatelessWidget {
   const LoginChoiceScreen({super.key});
+
+  // 체험하기: 미리 만들어 둔 데모 계정으로 바로 로그인
+  Future<void> _loginAsDemo(BuildContext context) async {
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: kDemoEmail,
+        password: kDemoPassword,
+      );
+      if (!context.mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const PersonalTimerScreen()),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("체험 로그인 실패: ${e.message}")),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +121,32 @@ class LoginChoiceScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (kDemoEmail.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: () => _loginAsDemo(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: pink,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          '가입 없이 체험하기',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
